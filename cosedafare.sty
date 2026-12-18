@@ -1,0 +1,247 @@
+% cosedafare.sty — impaginazione della lista delle cose da fare.
+% Non serve toccarlo per usare la lista: si lavora solo su cose-da-fare.tex.
+\NeedsTeXFormat{LaTeX2e}
+\ProvidesPackage{cosedafare}[2026/12/18 Cose da fare]
+
+\newif\ifcdf@nascondifatte
+\DeclareOption{nascondifatte}{\cdf@nascondifattetrue}
+\ProcessOptions\relax
+
+% ---------------------------------------------------------------- pacchetti
+\RequirePackage[T1]{fontenc}
+\RequirePackage[italian]{babel}
+\RequirePackage{amsmath}
+\RequirePackage{libertinus}          % testo e sans
+\RequirePackage{libertinust1math}    % matematica coordinata
+\RequirePackage{microtype}
+\RequirePackage[a4paper,margin=2cm,top=1.8cm,bottom=2.2cm]{geometry}
+\RequirePackage{xcolor}
+\RequirePackage[most]{tcolorbox}
+\RequirePackage{fontawesome5}
+\RequirePackage{pgfcalendar}
+\RequirePackage{totcount}
+\RequirePackage{etoolbox}
+\RequirePackage[hidelinks]{hyperref}
+
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{0pt}
+\pagestyle{plain}
+
+% ---------------------------------------------------------------- colori
+% Gli stessi colori sono usati dal sito (genera_sito.py).
+\definecolor{cdf@inchiostro}{HTML}{1F2933}
+\definecolor{cdf@grigio}{HTML}{6B7280}
+\definecolor{cdf@rosso}{HTML}{DC2626}
+\definecolor{cdf@arancio}{HTML}{D97706}
+\definecolor{cdf@verde}{HTML}{16A34A}
+\definecolor{cdf@ardesia}{HTML}{475569}
+\definecolor{cdf@area0}{HTML}{2563EB}
+\definecolor{cdf@area1}{HTML}{0D9488}
+\definecolor{cdf@area2}{HTML}{C2410C}
+\definecolor{cdf@area3}{HTML}{7C3AED}
+\definecolor{cdf@area4}{HTML}{BE185D}
+\definecolor{cdf@area5}{HTML}{4D7C0F}
+\colorlet{cdf@ac}{cdf@area0}
+\AtBeginDocument{\color{cdf@inchiostro}}
+
+% ---------------------------------------------------------------- titolo
+\newcommand\cdf@titolo{Cose da fare}
+\newcommand\cdf@autore{}
+\newcommand\titolo[1]{\renewcommand\cdf@titolo{#1}}
+\newcommand\autore[1]{\renewcommand\cdf@autore{#1}}
+
+% ---------------------------------------------------------------- date
+\newcount\cdf@oggi
+\newcount\cdf@jd
+\newcount\cdf@diff
+\newcount\cdf@tmp
+\pgfcalendardatetojulian{\the\year-\the\month-\the\day}{\cdf@oggi}
+
+\newcommand\cdf@mese[1]{\ifcase#1\or gen\or feb\or mar\or apr\or mag\or giu\or
+  lug\or ago\or set\or ott\or nov\or dic\fi}
+\newcommand\cdf@meselungo[1]{\ifcase#1\or gennaio\or febbraio\or marzo\or aprile\or
+  maggio\or giugno\or luglio\or agosto\or settembre\or ottobre\or novembre\or dicembre\fi}
+\newcommand\cdf@giorno[1]{\ifcase#1 lun\or mar\or mer\or gio\or ven\or sab\or dom\fi}
+\newcommand\cdf@giornolungo[1]{\ifcase#1 lunedì\or martedì\or mercoledì\or giovedì\or
+  venerdì\or sabato\or domenica\fi}
+
+% data breve dal giorno giuliano #1: «ven 15 gen» (con l'anno se non è quello corrente)
+\newcommand\cdf@databreve[1]{%
+  \pgfcalendarjuliantodate{#1}{\cdf@a}{\cdf@m}{\cdf@g}%
+  \pgfcalendarjuliantoweekday{#1}{\cdf@tmp}%
+  \cdf@giorno{\cdf@tmp}~\number\cdf@g~\cdf@mese{\cdf@m}%
+  \ifnum\cdf@a=\year\else~\cdf@a\fi}
+
+% data senza giorno della settimana: «15 dic»
+\newcommand\cdf@datacorta[1]{%
+  \pgfcalendarjuliantodate{#1}{\cdf@a}{\cdf@m}{\cdf@g}%
+  \number\cdf@g~\cdf@mese{\cdf@m}\ifnum\cdf@a=\year\else~\cdf@a\fi}
+
+\newcommand\cdf@oggilungo{%
+  \pgfcalendarjuliantoweekday{\cdf@oggi}{\cdf@tmp}%
+  \cdf@giornolungo{\cdf@tmp}~\number\day~\cdf@meselungo{\month}~\number\year}
+
+% ---------------------------------------------------------------- contatori
+\newtotcounter{cdfdafare}
+\newtotcounter{cdffatte}
+\newtotcounter{cdfscadute}
+\newtotcounter{cdfsettimana}
+\newcounter{cdf@area}
+\newcount\cdf@areadafare
+
+% numero di cose da fare per area, ricordato dal giro di compilazione precedente
+\newcommand\cdf@contaarea[2]{\expandafter\gdef\csname cdf@n@#1\endcsname{#2}}
+
+% ---------------------------------------------------------------- etichette
+\newcommand\cdf@pill[2]{%
+  \tcbox[on line, enhanced, frame hidden, colback=#1!11, arc=1.6pt,
+    boxsep=0pt, left=3.2pt, right=3.2pt, top=1.6pt, bottom=1.2pt,
+    fontupper=\sffamily\footnotesize\color{#1!75!black}]{\strut #2}}
+
+% ---------------------------------------------------------------- aree
+\newtcolorbox{cdf@box}{enhanced, breakable, sharp corners,
+  frame hidden, colback=cdf@ac!4,
+  borderline west={2.6pt}{0pt}{cdf@ac},
+  left=5mm, right=4mm, top=3mm, bottom=3.5mm,
+  before skip=5mm, after skip=0mm, parbox=false}
+
+\newenvironment{area}[1]{%
+  \stepcounter{cdf@area}%
+  \pgfmathtruncatemacro\cdf@k{mod(\value{cdf@area}-1,6)}%
+  \colorlet{cdf@ac}{cdf@area\cdf@k}%
+  \global\cdf@areadafare=0
+  \begin{cdf@box}%
+  {\sffamily\bfseries\Large\color{cdf@ac!85!black}#1}\hfill
+  \ifcsname cdf@n@\the\value{cdf@area}\endcsname
+    {\sffamily\small\color{cdf@grigio}%
+     \ifcase\csname cdf@n@\the\value{cdf@area}\endcsname\relax tutto fatto \faGrinBeam[regular]%
+     \or 1 da fare\else\csname cdf@n@\the\value{cdf@area}\endcsname\ da fare\fi}%
+  \fi
+  \par\vspace{2.2mm}%
+}{%
+  \immediate\write\@auxout{\string\cdf@contaarea{\the\value{cdf@area}}{\the\cdf@areadafare}}%
+  \end{cdf@box}}
+
+% ---------------------------------------------------------------- opzioni di \cosa
+\pgfkeys{
+  /cdf/cosa/.cd,
+  entro/.store in=\cdf@entro,
+  scadenza/.store in=\cdf@entro,
+  prio/.store in=\cdf@prio,
+  priorita/.store in=\cdf@prio,
+  fatta/.code={\def\cdf@stato{fatta}\def\cdf@fattail{#1}},
+  fatta/.default=,
+  fatto/.code={\def\cdf@stato{fatta}\def\cdf@fattail{#1}},
+  fatto/.default=,
+  in corso/.code={\def\cdf@stato{incorso}},
+  in corso/.default=,
+  incorso/.code={\def\cdf@stato{incorso}},
+  incorso/.default=,
+  in attesa/.code={\def\cdf@stato{attesa}\def\cdf@chi{#1}},
+  in attesa/.default=,
+  attesa/.code={\def\cdf@stato{attesa}\def\cdf@chi{#1}},
+  attesa/.default=,
+  .unknown/.code={\PackageWarning{cosedafare}{Opzione sconosciuta
+      `\pgfkeyscurrentname' in \string\cosa}},
+}
+
+% ---------------------------------------------------------------- \cosa e \nota
+\newif\ifcdf@stampata
+\global\cdf@stampatafalse
+
+\newcommand\cosa[2][]{%
+  \par
+  \begingroup
+  \def\cdf@entro{}\def\cdf@prio{}\def\cdf@stato{dafare}%
+  \def\cdf@fattail{}\def\cdf@chi{}%
+  \pgfqkeys{/cdf/cosa}{#1}%
+  \ifx\cdf@entro\@empty\else
+    \pgfcalendardatetojulian{\cdf@entro}{\cdf@jd}%
+    \cdf@diff=\cdf@jd \advance\cdf@diff by -\cdf@oggi
+  \fi
+  % conteggi
+  \ifdefstring{\cdf@stato}{fatta}{%
+    \stepcounter{cdffatte}%
+  }{%
+    \stepcounter{cdfdafare}\global\advance\cdf@areadafare by 1
+    \ifx\cdf@entro\@empty\else
+      \ifnum\cdf@diff<0 \stepcounter{cdfscadute}%
+      \else\ifnum\cdf@diff<8 \stepcounter{cdfsettimana}\fi\fi
+    \fi
+  }%
+  % stampa (le cose fatte si possono nascondere con l'opzione nascondifatte)
+  \global\cdf@stampatatrue
+  \ifcdf@nascondifatte\ifdefstring{\cdf@stato}{fatta}{\global\cdf@stampatafalse}{}\fi
+  \ifcdf@stampata\cdf@stampa{#2}\fi
+  \endgroup}
+
+\newcommand\cdf@icona{%
+  \ifdefstring{\cdf@stato}{fatta}{{\color{cdf@verde}\faCheckSquare}}{%
+  \ifdefstring{\cdf@stato}{incorso}{{\color{cdf@ac}\faMinusSquare[regular]}}{%
+  \ifdefstring{\cdf@stato}{attesa}{{\color{cdf@ardesia}\faHourglassHalf}}{%
+  {\color{cdf@ac}\faSquare[regular]}}}}}
+
+\newcommand\cdf@etichette{%
+  % scadenza
+  \ifx\cdf@entro\@empty\else
+    \ifdefstring{\cdf@stato}{fatta}{}{%
+      \ifnum\cdf@diff<0
+        \cdf@pill{cdf@rosso}{\faCalendar[regular]\ \cdf@databreve{\cdf@jd}\,·\,%
+          \ifnum\cdf@diff=-1 scaduta ieri\else scaduta da \number-\cdf@diff\ giorni\fi}%
+      \else\ifnum\cdf@diff=0
+        \cdf@pill{cdf@rosso}{\faCalendar[regular]\ oggi}%
+      \else\ifnum\cdf@diff=1
+        \cdf@pill{cdf@arancio}{\faCalendar[regular]\ domani}%
+      \else\ifnum\cdf@diff<8
+        \cdf@pill{cdf@arancio}{\faCalendar[regular]\ \cdf@databreve{\cdf@jd}\,·\,tra \number\cdf@diff\ giorni}%
+      \else
+        \cdf@pill{cdf@grigio}{\faCalendar[regular]\ \cdf@databreve{\cdf@jd}}%
+      \fi\fi\fi\fi}%
+  \fi
+  % stato
+  \ifdefstring{\cdf@stato}{incorso}{\ \cdf@pill{cdf@ac}{in corso}}{}%
+  \ifdefstring{\cdf@stato}{attesa}{\ \cdf@pill{cdf@ardesia}{in attesa%
+      \ifx\cdf@chi\@empty\else: \cdf@chi\fi}}{}%
+  \ifdefstring{\cdf@stato}{fatta}{\ifx\cdf@fattail\@empty\else
+      \pgfcalendardatetojulian{\cdf@fattail}{\cdf@tmp}%
+      \cdf@pill{cdf@verde}{fatta il \cdf@datacorta{\cdf@tmp}}\fi}{}%
+  % priorità
+  \ifdefstring{\cdf@prio}{alta}{\ \cdf@pill{cdf@rosso}{\faFlag\ alta}}{}%
+  \ifdefstring{\cdf@prio}{media}{\ \cdf@pill{cdf@arancio}{\faFlag\ media}}{}%
+  \ifdefstring{\cdf@prio}{bassa}{\ \cdf@pill{cdf@grigio}{\faFlag[regular]\ bassa}}{}%
+}
+
+\newcommand\cdf@stampa[1]{%
+  \vspace{1.3mm}%
+  \hangindent=1.7em \hangafter=1
+  \noindent\makebox[1.7em][l]{\raisebox{0.05ex}{\cdf@icona}}%
+  {\ifdefstring{\cdf@stato}{fatta}{\color{cdf@grigio}}{}#1}%
+  % etichette allineate a destra sull'ultima riga (o su una riga nuova se non c'è spazio)
+  {\unskip\nobreak\hfil\penalty50\hskip1em\null\nobreak\hfil
+   \cdf@etichette\parfillskip=0pt\finalhyphendemerits=0\par}}
+
+\newcommand\nota[1]{%
+  \ifcdf@stampata
+    \par\vspace{0.4mm}%
+    {\leftskip=1.7em\small\itshape\color{cdf@grigio}#1\par}%
+  \fi}
+
+% ---------------------------------------------------------------- intestazione
+\newcommand\intestazione{%
+  {\sffamily\bfseries\fontsize{28}{32}\selectfont\cdf@titolo\par}%
+  \vspace{1.5mm}%
+  {\sffamily\color{cdf@grigio}%
+   \ifx\cdf@autore\@empty\else\cdf@autore\ \,·\, \fi
+   aggiornata a \cdf@oggilungo\par}%
+  \vspace{3mm}%
+  \cdf@pill{cdf@ardesia}{\textbf{\total{cdfdafare}} da fare}\ %
+  \ifnum\totvalue{cdfscadute}>0
+    \cdf@pill{cdf@rosso}{\textbf{\total{cdfscadute}}
+      \ifnum\totvalue{cdfscadute}=1 scaduta\else scadute\fi}\ \fi
+  \ifnum\totvalue{cdfsettimana}>0
+    \cdf@pill{cdf@arancio}{\textbf{\total{cdfsettimana}} entro 7 giorni}\ \fi
+  \cdf@pill{cdf@verde}{\textbf{\total{cdffatte}}
+    \ifnum\totvalue{cdffatte}=1 fatta\else fatte\fi}%
+  \par\vspace{1mm}}
+
+\endinput

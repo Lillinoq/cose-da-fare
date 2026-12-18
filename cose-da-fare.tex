@@ -1,0 +1,62 @@
+% ======================================================================
+%  COSE DA FARE
+%  Si modifica solo questo file. Il PDF si compila da VS Code al salvataggio;
+%  dopo commit e Sync, GitHub rigenera il PDF e il sito.
+%
+%  Una cosa da fare:          \cosa{Testo, anche con $formule$}
+%  Con una scadenza:          \cosa[entro=2027-01-15]{...}      (AAAA-MM-GG)
+%  Con una priorità:          \cosa[prio=alta]{...}             (alta, media, bassa)
+%  Iniziata:                  \cosa[in corso]{...}
+%  Ferma per qualcun altro:   \cosa[in attesa=risposta di Mario]{...}
+%                             (oppure solo [in attesa])
+%  Fatta:                     \cosa[fatta]{...}  oppure  \cosa[fatta=2026-12-18]{...}
+%  Opzioni insieme:           \cosa[entro=2027-01-15, prio=alta, in corso]{...}
+%  Una nota sotto l'ultima:   \nota{...}
+%
+%  Le cose stanno dentro le aree:   \begin{area}{Nome} ... \end{area}
+%  (i colori delle aree vengono assegnati in ordine, da soli).
+%  Per togliere dal PDF le cose fatte: \usepackage[nascondifatte]{cosedafare}
+%  Una riga che comincia con % non compare né nel PDF né nel sito.
+%  Le macro matematiche definite qui con \newcommand funzionano anche nel sito.
+% ======================================================================
+\documentclass[11pt]{article}
+\usepackage{cosedafare}
+
+\newcommand{\R}{\mathbb{R}}
+
+\titolo{Cose da fare}
+\autore{Nicola}
+
+\begin{document}
+\intestazione
+
+\begin{area}{Ricerca}
+  \cosa[entro=2027-01-10, prio=alta, in corso]{Rileggere la sezione~3 e sistemare la stima
+    $d_B(\mathrm{Dgm}\,f, \mathrm{Dgm}\,g) \le \|f-g\|_\infty$ per $f,g\colon X\to\R$}
+  \cosa[in attesa=commenti dei coautori]{Bozza dell'introduzione}
+  \cosa[fatta=2026-12-15]{Mandare la bozza ai coautori}
+  \cosa[prio=bassa]{Leggere \emph{Persistence Theory: From Quiver Representations
+    to Data Analysis} (Oudot)}
+    \nota{Partire dai capitoli 1--3.}
+\end{area}
+
+\begin{area}{Lavoro}
+  \cosa[entro=2026-12-16]{Esempio di cosa scaduta: compilare il modulo ferie}
+  \cosa[entro=2026-12-19, prio=alta]{Esempio di scadenza domani}
+  \cosa[entro=2026-12-23]{Preparare il materiale per gennaio}
+  \cosa{Riordinare le cartelle condivise}
+\end{area}
+
+\begin{area}{Casa e burocrazia}
+  \cosa[entro=2027-01-31, prio=media]{Rinnovare l'assicurazione dell'auto}
+  \cosa{Prenotare il tagliando}
+    \nota{Chiedere anche il preventivo per le gomme invernali.}
+  \cosa[fatta]{Pagare la bolletta della luce}
+\end{area}
+
+\begin{area}{Tempo libero}
+  \cosa[in corso]{Finire il libro sul comodino}
+  \cosa{Sistemare la libreria}
+\end{area}
+
+\end{document}

@@ -1,0 +1,9 @@
+{
+  "git.autofetch": true,
+  "git.autoStash": true,
+  "git.enableSmartCommit": true,
+  "git.postCommitCommand": "sync",
+  "git.confirmSync": false,
+  "latex-workshop.latex.autoBuild.run": "onSave",
+  "[latex]": { "editor.wordWrap": "on" }
+}

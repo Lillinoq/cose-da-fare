@@ -1,0 +1,51 @@
+# Ad ogni modifica (e ogni notte, per tenere aggiornati i "tra N giorni" del PDF)
+# compila cose-da-fare.tex, genera il sito e lo pubblica su GitHub Pages.
+name: PDF e sito
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+  schedule:
+    - cron: "17 3 * * *"
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  costruisci:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Compila il PDF
+        uses: xu-cheng/latex-action@v4
+        with:
+          root_file: cose-da-fare.tex
+          # data italiana anche se il server è in UTC
+          pre_compile: export TZ='CET-1CEST,M3.5.0,M10.5.0/3'
+
+      - name: Genera il sito
+        run: python3 genera_sito.py --pdf cose-da-fare.pdf --out sito
+
+      - uses: actions/configure-pages@v5
+
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: sito
+
+  pubblica:
+    needs: costruisci
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4

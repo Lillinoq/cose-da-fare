@@ -1,0 +1,18 @@
+# file prodotti dalla compilazione LaTeX
+*.aux
+*.log
+*.out
+*.fls
+*.fdb_latexmk
+*.synctex.gz
+*.synctex(busy)
+*.toc
+*.xdv
+*.pdf
+
+# sito generato (lo costruisce GitHub ad ogni commit)
+sito/
+
+__pycache__/
+.DS_Store
+Thumbs.db
