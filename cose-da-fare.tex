@@ -11,13 +11,16 @@
 %                             (oppure solo [in attesa])
 %  Fatta:                     \cosa[fatta]{...}  oppure  \cosa[fatta=2026-12-18]{...}
 %  Opzioni insieme:           \cosa[entro=2027-01-15, prio=alta, in corso]{...}
-%  Una nota sotto l'ultima:   \nota{...}
+%  Una sottocosa:             \sotto{...}   (subito sotto la sua \cosa; stesse opzioni)
+%  Una nota:                  \nota{...}    (va sotto la cosa o sottocosa che la precede)
 %
 %  Le cose stanno dentro le aree:   \begin{area}{Nome} ... \end{area}
 %  (i colori delle aree vengono assegnati in ordine, da soli).
 %  Per togliere dal PDF le cose fatte: \usepackage[nascondifatte]{cosedafare}
 %  Una riga che comincia con % non compare né nel PDF né nel sito.
 %  Le macro matematiche definite qui con \newcommand funzionano anche nel sito.
+%  Dal sito si può anche spuntare, aggiungere e modificare: ogni modifica diventa
+%  un commit su questo file (prima di lavorare in VS Code fai Sync).
 % ======================================================================
 \documentclass[11pt]{article}
 \usepackage{cosedafare}
@@ -34,6 +37,11 @@
   \cosa[entro=2027-01-10, prio=alta, in corso]{Rileggere la sezione~3 e sistemare la stima
     $d_B(\mathrm{Dgm}\,f, \mathrm{Dgm}\,g) \le \|f-g\|_\infty$ per $f,g\colon X\to\R$}
   \cosa[in attesa=commenti dei coautori]{Bozza dell'introduzione}
+  \cosa[entro=2027-01-20]{Preparare il seminario}
+    \sotto[fatta]{Scegliere gli esempi}
+    \sotto[entro=2027-01-12]{Scrivere le slide}
+      \nota{Riusare le figure dell'articolo.}
+    \sotto{Prova generale}
   \cosa[fatta=2026-12-15]{Mandare la bozza ai coautori}
   \cosa[prio=bassa]{Leggere \emph{Persistence Theory: From Quiver Representations
     to Data Analysis} (Oudot)}

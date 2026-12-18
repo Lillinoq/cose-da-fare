@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Cose da fare</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Crect x='1.5' y='1.5' width='17' height='17' rx='4' fill='%232563EB'/%3E%3Cpath d='M5.8 10.4l2.9 2.9 5.6-6.3' fill='none' stroke='%23fff' stroke-width='2.3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css" integrity="sha384-nB0miv6/jRmo5UMMR1wu3Gz6NLsoTkbqJghGIsx//Rlm+ZU03BU6SQNC66uf4l5+" crossorigin="anonymous">
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js" integrity="sha384-7zkQWkzuo3B5mTepMUcHkMB5jZaolc2xDwL6VFqjFALcbeS9Ggm/Yr2r3Dy4lfFg" crossorigin="anonymous"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js" integrity="sha384-43gviWU0YVjaDtb/GhzOouOXtZMP/7XUzwPTstBeZFe/+rCMvRwr4yROQP43s0Xk" crossorigin="anonymous"></script>
+<link rel="stylesheet" href="stile.css">
+<script defer src="app.js"></script>
+</head>
+<body>
+<div class="pagina">
+<header>
+  <h1 id="titolo">Cose da fare</h1>
+  <p class="sotto"><span id="sottotitolo"></span><span id="link"></span></p>
+  <div class="numeri" id="numeri"></div>
+</header>
+
+<div class="barra">
+  <div class="filtri" role="group" aria-label="Mostra">
+    <button type="button" data-filtro="aperte" aria-pressed="true">Da fare</button>
+    <button type="button" data-filtro="tutte" aria-pressed="false">Tutte</button>
+    <button type="button" data-filtro="fatte" aria-pressed="false">Fatte</button>
+  </div>
+  <span class="salvataggio" id="salvataggio" aria-live="polite"></span>
+</div>
+
+<section class="prossime" id="prossime" hidden>
+  <h2><span>Prossime scadenze</span></h2>
+  <ol></ol>
+</section>
+
+<main class="aree" id="aree"><p class="carico">Carico la lista…</p></main>
+
+<p class="aggiungi-area"><button type="button" class="link-bottone" id="nuova-area">+ Nuova area</button></p>
+
+<footer>
+  Tutto viene da <code>cose-da-fare.tex</code>: le modifiche fatte qui diventano commit su quel file.
+  <button type="button" class="link-bottone" id="apri-collega"></button>
+</footer>
+</div>
+
+<!-- finestra: modifica di una cosa o sottocosa -->
+<dialog id="dlg-cosa">
+  <form method="dialog" id="form-cosa">
+    <h3 id="dlg-cosa-titolo">Modifica</h3>
+    <label>Testo <span class="aiuto">(LaTeX, le formule tra $…$)</span>
+      <textarea name="testo" rows="3" required></textarea></label>
+    <div class="campi">
+      <label>Stato
+        <select name="stato">
+          <option value="dafare">da fare</option>
+          <option value="incorso">in corso</option>
+          <option value="attesa">in attesa</option>
+          <option value="fatta">fatta</option>
+        </select></label>
+      <label>Scadenza <input type="date" name="entro"></label>
+      <label>Priorità
+        <select name="prio">
+          <option value="">nessuna</option>
+          <option value="alta">alta</option>
+          <option value="media">media</option>
+          <option value="bassa">bassa</option>
+        </select></label>
+      <label class="solo-cosa">Area <select name="area"></select></label>
+    </div>
+    <label class="solo-attesa">In attesa di <input type="text" name="chi" placeholder="facoltativo"></label>
+    <label>Note <span class="aiuto">(una per riga)</span>
+      <textarea name="note" rows="2"></textarea></label>
+    <p class="errore" id="dlg-cosa-errore" hidden></p>
+    <div class="pulsanti">
+      <button type="button" class="pericolo" id="dlg-cosa-elimina">Elimina</button>
+      <button type="button" class="secondario" id="dlg-cosa-sotto">+ Sottocosa</button>
+      <span class="spazio"></span>
+      <button type="button" class="secondario" value="annulla" id="dlg-cosa-annulla">Annulla</button>
+      <button type="submit" class="primario" id="dlg-cosa-salva">Salva</button>
+    </div>
+  </form>
+</dialog>
+
+<!-- finestra: area -->
+<dialog id="dlg-area">
+  <form method="dialog" id="form-area">
+    <h3 id="dlg-area-titolo">Area</h3>
+    <label>Nome <input type="text" name="nome" required></label>
+    <p class="errore" id="dlg-area-errore" hidden></p>
+    <div class="pulsanti">
+      <button type="button" class="pericolo" id="dlg-area-elimina">Elimina area</button>
+      <span class="spazio"></span>
+      <button type="button" class="secondario" id="dlg-area-annulla">Annulla</button>
+      <button type="submit" class="primario">Salva</button>
+    </div>
+  </form>
+</dialog>
+
+<!-- finestra: collegamento a GitHub -->
+<dialog id="dlg-collega">
+  <form method="dialog" id="form-collega">
+    <h3>Modificare dal sito</h3>
+    <p>Per scrivere su <code id="nome-repo"></code> il sito usa un tuo token di GitHub.
+      Il token resta solo in questo browser: va inserito una volta per ogni dispositivo.</p>
+    <ol class="passi">
+      <li>Apri <a id="link-token" target="_blank" rel="noopener">la pagina per creare il token</a>
+        (nome, durata e permesso «Contents: Read and write» sono già compilati).</li>
+      <li>In <b>Repository access</b> scegli <b>Only select repositories</b> e seleziona solo
+        <code id="nome-repo-2"></code>.</li>
+      <li>Premi <b>Generate token</b>, copia il token e incollalo qui sotto.</li>
+    </ol>
+    <label>Token <input type="password" name="token" autocomplete="off" spellcheck="false" placeholder="github_pat_…"></label>
+    <p class="errore" id="dlg-collega-errore" hidden></p>
+    <div class="pulsanti">
+      <button type="button" class="pericolo" id="dlg-collega-scollega">Scollega questo browser</button>
+      <span class="spazio"></span>
+      <button type="button" class="secondario" id="dlg-collega-annulla">Annulla</button>
+      <button type="submit" class="primario">Collega</button>
+    </div>
+  </form>
+</dialog>
+
+<div class="avviso" id="avviso" role="status" hidden></div>
+
+<script id="dati" type="application/json">@@DATI@@</script>
+</body>
+</html>

@@ -92,6 +92,22 @@
 % numero di cose da fare per area, ricordato dal giro di compilazione precedente
 \newcommand\cdf@contaarea[2]{\expandafter\gdef\csname cdf@n@#1\endcsname{#2}}
 
+% sottocose fatte/totali di ogni cosa, ricordate dal giro precedente
+\newcounter{cdf@cosa}
+\newcount\cdf@sottetot
+\newcount\cdf@sottefatte
+\newif\ifcdf@aperta
+\newcommand\cdf@contasotto[2]{\expandafter\gdef\csname cdf@s@#1\endcsname{#2}}
+\newcommand\cdf@chiudicosa{%
+  \ifcdf@aperta
+    \ifnum\cdf@sottetot>0
+      \immediate\write\@auxout{\string\cdf@contasotto{\the\value{cdf@cosa}}%
+        {{\the\cdf@sottefatte}{\the\cdf@sottetot}}}%
+    \fi
+    \global\cdf@apertafalse
+  \fi}
+\AtEndDocument{\cdf@chiudicosa}
+
 % ---------------------------------------------------------------- etichette
 \newcommand\cdf@pill[2]{%
   \tcbox[on line, enhanced, frame hidden, colback=#1!11, arc=1.6pt,
@@ -119,6 +135,7 @@
   \fi
   \par\vspace{2.2mm}%
 }{%
+  \cdf@chiudicosa
   \immediate\write\@auxout{\string\cdf@contaarea{\the\value{cdf@area}}{\the\cdf@areadafare}}%
   \end{cdf@box}}
 
@@ -148,17 +165,28 @@
 % ---------------------------------------------------------------- \cosa e \nota
 \newif\ifcdf@stampata
 \global\cdf@stampatafalse
+\newif\ifcdf@madrestampata
+\newif\ifcdf@sotto
+\newdimen\cdf@rn   % rientro delle note: sotto una cosa o sotto una sottocosa
 
-\newcommand\cosa[2][]{%
-  \par
-  \begingroup
+\newcommand\cdf@leggiopzioni[1]{%
   \def\cdf@entro{}\def\cdf@prio{}\def\cdf@stato{dafare}%
   \def\cdf@fattail{}\def\cdf@chi{}%
   \pgfqkeys{/cdf/cosa}{#1}%
   \ifx\cdf@entro\@empty\else
     \pgfcalendardatetojulian{\cdf@entro}{\cdf@jd}%
     \cdf@diff=\cdf@jd \advance\cdf@diff by -\cdf@oggi
-  \fi
+  \fi}
+
+\newcommand\cosa[2][]{%
+  \par
+  \cdf@chiudicosa
+  \stepcounter{cdf@cosa}%
+  \global\cdf@sottetot=0 \global\cdf@sottefatte=0 \global\cdf@apertatrue
+  \global\cdf@rn=1.7em
+  \begingroup
+  \cdf@sottofalse
+  \cdf@leggiopzioni{#1}%
   % conteggi
   \ifdefstring{\cdf@stato}{fatta}{%
     \stepcounter{cdffatte}%
@@ -172,7 +200,22 @@
   % stampa (le cose fatte si possono nascondere con l'opzione nascondifatte)
   \global\cdf@stampatatrue
   \ifcdf@nascondifatte\ifdefstring{\cdf@stato}{fatta}{\global\cdf@stampatafalse}{}\fi
-  \ifcdf@stampata\cdf@stampa{#2}\fi
+  \ifcdf@stampata\global\cdf@madrestampatatrue\cdf@stampa{#2}%
+  \else\global\cdf@madrestampatafalse\fi
+  \endgroup}
+
+\newcommand\sotto[2][]{%
+  \par
+  \global\cdf@rn=3.4em
+  \begingroup
+  \cdf@sottotrue
+  \cdf@leggiopzioni{#1}%
+  \global\advance\cdf@sottetot by 1
+  \ifdefstring{\cdf@stato}{fatta}{\global\advance\cdf@sottefatte by 1}{}%
+  \global\cdf@stampatatrue
+  \ifcdf@madrestampata\else\global\cdf@stampatafalse\fi
+  \ifcdf@nascondifatte\ifdefstring{\cdf@stato}{fatta}{\global\cdf@stampatafalse}{}\fi
+  \ifcdf@stampata\cdf@stampa[1.7em]{#2}\fi
   \endgroup}
 
 \newcommand\cdf@icona{%
@@ -181,7 +224,18 @@
   \ifdefstring{\cdf@stato}{attesa}{{\color{cdf@ardesia}\faHourglassHalf}}{%
   {\color{cdf@ac}\faSquare[regular]}}}}}
 
+\newcommand\cdf@avanzamento[2]{%
+  \ifnum#1=#2 \cdf@pill{cdf@verde}{\faTasks\ #1/#2}%
+  \else\cdf@pill{cdf@ardesia}{\faTasks\ #1/#2}\fi\ }
+
 \newcommand\cdf@etichette{%
+  % sottocose fatte / totali
+  \ifcdf@sotto\else
+    \ifcsname cdf@s@\the\value{cdf@cosa}\endcsname
+      \expandafter\expandafter\expandafter\cdf@avanzamento
+        \csname cdf@s@\the\value{cdf@cosa}\endcsname
+    \fi
+  \fi
   % scadenza
   \ifx\cdf@entro\@empty\else
     \ifdefstring{\cdf@stato}{fatta}{}{%
@@ -211,19 +265,22 @@
   \ifdefstring{\cdf@prio}{bassa}{\ \cdf@pill{cdf@grigio}{\faFlag[regular]\ bassa}}{}%
 }
 
-\newcommand\cdf@stampa[1]{%
-  \vspace{1.3mm}%
+\newcommand\cdf@stampa[2][0pt]{%
+  \begingroup
+  \leftskip=#1\relax
+  \ifcdf@sotto\vspace{0.6mm}\else\vspace{1.3mm}\fi
   \hangindent=1.7em \hangafter=1
   \noindent\makebox[1.7em][l]{\raisebox{0.05ex}{\cdf@icona}}%
-  {\ifdefstring{\cdf@stato}{fatta}{\color{cdf@grigio}}{}#1}%
+  {\ifdefstring{\cdf@stato}{fatta}{\color{cdf@grigio}}{}#2}%
   % etichette allineate a destra sull'ultima riga (o su una riga nuova se non c'è spazio)
   {\unskip\nobreak\hfil\penalty50\hskip1em\null\nobreak\hfil
-   \cdf@etichette\parfillskip=0pt\finalhyphendemerits=0\par}}
+   \cdf@etichette\parfillskip=0pt\finalhyphendemerits=0\par}%
+  \endgroup}
 
 \newcommand\nota[1]{%
   \ifcdf@stampata
     \par\vspace{0.4mm}%
-    {\leftskip=1.7em\small\itshape\color{cdf@grigio}#1\par}%
+    {\leftskip=\cdf@rn\small\itshape\color{cdf@grigio}#1\par}%
   \fi}
 
 % ---------------------------------------------------------------- intestazione
